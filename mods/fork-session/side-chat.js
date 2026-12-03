@@ -1,6 +1,6 @@
 // Herdr's CLI acknowledges the split with its actual pane and terminal IDs.
 // Use the desktop CLI locally even when the source pane is on another machine.
-import { exec, focused, hc, notify, run } from "herdr";
+import { exec, focused, hc, notify, run, terminals } from "herdr";
 
 export function quoteSelection(text) {
   return text.replace(/\r\n?/g, "\n").split("\n").map(line => "> " + line).join("\n") + "\n\n";
@@ -8,24 +8,40 @@ export function quoteSelection(text) {
 
 export async function selectedText(source, cx) {
   const before = focused();
-  if (before?.pane !== source.pane || before.terminal !== source.terminal || !before.selection) {
-    throw new Error("Highlight text in the focused agent pane first.");
+  if (before?.pane !== source.pane || before.terminal !== source.terminal) {
+    throw new Error("Focus the pane containing the highlighted text and try again.");
   }
-  // Copy can be a no-op on blank cells. Never treat an old clipboard as the selection.
+  const selection = () => focused()?.selection ?? terminals().find(t => t.address === source.terminal)?.selection;
+  const range = selection();
+  const hint = "Hold Shift while dragging over the passage, then press ⌘⇧S.";
+  if (!range && source.app !== "claude-code") throw new Error(hint);
+
+  // Claude fullscreen owns a normal mouse drag. Ask that exact process to
+  // copy its selection. Herdr owns Shift-drag and native terminal selections.
   const previous = cx.read_from_clipboard();
-  cx.write_to_clipboard("");
-  run("terminal.copy");
-  // Let the desktop process the copy before reading its clipboard.
-  await cx.sleep(40);
-  const text = cx.read_from_clipboard();
-  if (!text && previous) cx.write_to_clipboard(previous);
-  const after = focused();
-  if (after?.terminal !== source.terminal ||
-      JSON.stringify(after.selection) !== JSON.stringify(before.selection)) {
-    throw new Error("The selection changed. Highlight the passage and try again.");
+  if (previous) cx.write_to_clipboard("");
+  try {
+    if (range) {
+      run("terminal.copy");
+    } else {
+      run("terminal.send_key", { terminal: source.terminal, keys: "cmd-c" });
+    }
+    // Copy from the agent can arrive later via the terminal's OSC 52 handler.
+    const deadline = Date.now() + 1200;
+    do {
+      await cx.sleep(40);
+      const here = focused();
+      if (here?.terminal !== source.terminal || here.pane !== source.pane ||
+          (range && JSON.stringify(selection()) !== JSON.stringify(range))) {
+        throw new Error("The selection changed. Highlight the passage and try again.");
+      }
+      const text = cx.read_from_clipboard();
+      if (text?.trim()) return text;
+    } while (Date.now() < deadline);
+    throw new Error(range ? "The selected passage is empty." : hint);
+  } finally {
+    if (previous && !cx.read_from_clipboard()) cx.write_to_clipboard(previous);
   }
-  if (!text?.trim()) throw new Error("The selected passage is empty.");
-  return text;
 }
 
 function hasComposer(screen, app) {

@@ -149,8 +149,11 @@ export default class Pane extends View {
     const st = p.status;
     const pane = p.pane;
     const here = focused();
-    const showSideChat = here?.pane === pane && here.terminal === p.terminal && here.selection
-      && (p.app === "claude-code" || p.app === "codex");
+    const agent = p.app === "claude-code" || p.app === "codex";
+    // A fullscreen Claude highlight is visible only to Claude. Keep its action
+    // reachable by hovering the header even without a Herdr selection range.
+    const showSideChat = here?.pane === pane && here.terminal === p.terminal && agent
+      && (here.selection || (p.app === "claude-code" && this.hovered));
     return h_flex()
       .id(`pane-head-${pane}`)
       .size_full()

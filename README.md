@@ -7,7 +7,9 @@ editable input. Type your question below it and press Enter to send.
 
 The shortcut loads the mod in any layout with a terminal pane. The header button appears in layouts that use the `fork-session` pane header.
 
-The mod uses the system clipboard to capture and paste terminal selections.
+In fullscreen Claude Code, ordinary mouse drags belong to Claude. The shortcut
+asks Claude to copy the current highlight. Shift-drag selects through Herdr
+and works with either agent. Both paths use the system clipboard.
 If the new pane needs a trust or sign-in step, or you switch focus before it
 is ready, a notification tells you when the quote is on the clipboard for
 manual paste. When Codex's terminal title cannot identify a unique session,
