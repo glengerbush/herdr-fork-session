@@ -32,10 +32,10 @@ async function claudeSession(fg, on) {
   const r = await sh('cat "$HOME/.claude/sessions/$1.json"', [fg.pid], on);
   if (r.code !== 0) return null;
   const id = JSON.parse(r.stdout).sessionId;
-  return id && { id, cmd: `cd ${q(fg.cwd)} && claude --resume ${id} --fork-session` };
+  return id && { id, app: "claude-code", cmd: `cd ${q(fg.cwd)} && claude --resume ${id} --fork-session` };
 }
 
-async function codexSession(fg, title, on) {
+async function codexSession(fg, title, on, forSideChat) {
   const age = await exec("ps", ["-o", "etime=", "-p", String(fg.pid)], { on });
   const started = age.code === 0 ? Math.floor(Date.now() / 1000) - seconds(age.stdout) - 5 : 0;
   const query = `select id, title, name, created_at from threads where cwd = ${sql(fg.cwd)} and archived = 0 order by updated_at desc limit 50`;
@@ -45,12 +45,20 @@ async function codexSession(fg, title, on) {
   // Codex titles its terminal "<thread title> | <folder>"; prefer that thread, else the
   // newest one started since this process did.
   const want = (title ?? "").split(" | ")[0].trim().toLowerCase();
-  const hit = (want && rows.find((t) => [t.name, t.title].some((s) => s && s.trim().toLowerCase() === want)))
-    || rows.find((t) => t.created_at >= started);
-  return hit && { id: hit.id, cmd: `cd ${q(fg.cwd)} && codex fork ${hit.id}` };
+  const matches = rows.filter(t => want && [t.name, t.title].some(s => s?.trim().toLowerCase() === want));
+  if (forSideChat && matches.length !== 1) {
+    // A resume argument can corroborate a matching title. A fork argument
+    // identifies the parent, so it must never be used as the child's ID.
+    const resume = fg.argv?.indexOf("resume") ?? -1;
+    const resumed = resume > 0 && matches.find(t => t.id === fg.argv[resume + 1]);
+    if (resumed) return { app: "codex", id: resumed.id };
+    return { app: "codex", choices: matches.length ? matches : rows };
+  }
+  const hit = matches[0] || rows.find(t => t.created_at >= started);
+  return hit && { id: hit.id, app: "codex", cmd: `cd ${q(fg.cwd)} && codex fork ${hit.id}` };
 }
 
-export async function lookup(terminal, pane) {
+export async function lookup(terminal, pane, forSideChat = false) {
   const on = machineOf(pane);
   if (!terminal) return { error: "Not a terminal pane" };
   const r = await hc(["get", terminal, "--json"]);
@@ -61,7 +69,7 @@ export async function lookup(terminal, pane) {
   const bin = (fg?.argv?.[0] ?? "").split("/").pop();
   if (!fg?.pid) return { error: "No agent running here" };
   const found = app === "claude-code" || bin === "claude" ? await claudeSession(fg, on)
-    : app === "codex" || bin === "codex" ? await codexSession(fg, t.title, on)
+    : app === "codex" || bin === "codex" ? await codexSession(fg, t.title, on, forSideChat)
     : undefined;
   if (found === undefined) return { error: "Not a Claude Code or Codex pane" };
   return found ?? { error: "Session not found" };

@@ -7,9 +7,10 @@
 // (copy a command that forks this agent's session, see fork.js).
 
 import { View, div, svg, image } from "gpui-kit";
-import { h_flex } from "gpui-base";
-import { panes, props, run, theme, home, openOverlay } from "herdr";
+import { h_flex, v_flex, Popover } from "gpui-base";
+import { panes, props, run, theme, home, openOverlay, focused, nextCommand, notify, checking } from "herdr";
 import { lookup, copy } from "./fork.js";
+import { selectedText, quoteSelection, launchSideChat } from "./side-chat.js";
 
 function icon(p, size, color) {
   if (!p?.icon) return null;
@@ -23,7 +24,65 @@ function folder(cwd) {
 }
 
 export default class Pane extends View {
-  init() { this.hovered = false; }
+  init(_props, cx) {
+    this.hovered = false;
+    if (checking()) return;
+    cx.spawn(async cx => {
+      for (;;) {
+        const command = await nextCommand();
+        const pane = this.me();
+        if (command === "sidechat" && pane && focused()?.pane === pane.pane) this.start(pane, cx);
+      }
+    });
+  }
+
+  start(pane, cx) {
+    if (this.busy || this.picker) return;
+    if (!["claude-code", "codex"].includes(pane.app)) {
+      notify({ title: "Select text in a Claude Code or Codex pane" });
+      return;
+    }
+    this.task(cx, async cx => {
+      const draft = quoteSelection(await selectedText(pane, cx));
+      const session = await lookup(pane.terminal, pane.pane, true);
+      if (session.error) throw new Error(session.error);
+      if (session.choices?.length) {
+        this.picker = { choices: session.choices, draft };
+        return;
+      }
+      await launchSideChat(pane, session, draft, cx);
+    });
+  }
+
+  task(cx, action) {
+    this.busy = true;
+    cx.spawn(async cx => {
+      try { await action(cx); }
+      catch (e) { notify({ title: "Side chat", body: String(e?.message ?? e), level: "warning" }); }
+      finally { this.busy = false; cx.notify(); }
+    });
+  }
+
+  sideChatButton(t, pane) {
+    const button = div().id("side-chat-" + pane.pane).flex_none().px(7).py(2).rounded(4)
+      .bg(t.selected).text_color(t.foreground).cursor_pointer().tooltip("Side chat (⌘⇧S)")
+      .on_click((_e, cx) => { cx.stop_propagation(); this.start(pane, cx); }).child("Side chat");
+    if (!this.picker) return button;
+    const { draft, choices } = this.picker;
+    const list = v_flex().id("side-chat-sessions").w(360).max_h(280).overflow_y_scroll().p(8).bg(t.popover)
+      .child(div().px(5).py(4).font_semibold().child("Choose the Codex conversation to fork"));
+    for (const row of choices) {
+      list.child(div().id(row.id).p(5).rounded(4).cursor_pointer().hover(s => s.bg(t.hover))
+        .on_click((_e, cx) => {
+          cx.stop_propagation();
+          this.picker = null;
+          this.task(cx, cx => launchSideChat(pane, { app: "codex", id: row.id }, draft, cx));
+        }).child(v_flex().child(div().truncate().child(row.name || row.title || "Untitled chat"))
+          .child(div().text_size(10).text_color(t.dim).child(row.id))));
+    }
+    return Popover.new("side-chat-picker").open(true).trigger(button).content(list)
+      .on_open_change((open, cx) => { if (!open) { this.picker = null; cx.notify(); } });
+  }
 
   me() {
     return panes().find((p) => p.pane === props()?.pane);
@@ -70,6 +129,9 @@ export default class Pane extends View {
     const pic = icon(p.program, 14, t.dim);
     const st = p.status;
     const pane = p.pane;
+    const here = focused();
+    const showSideChat = here?.pane === pane && here.terminal === p.terminal && here.selection
+      && (p.app === "claude-code" || p.app === "codex");
     return h_flex()
       .id(`pane-head-${pane}`)
       .size_full()
@@ -100,6 +162,7 @@ export default class Pane extends View {
         .child(this.button(t, `ph-r-${pane}`, "split-right", "pane.split", { direction: "right", pane }))
         .child(this.button(t, `ph-d-${pane}`, "split-down", "pane.split", { direction: "down", pane }))
         .child(this.button(t, `ph-z-${pane}`, p.zoomed ? "unzoom" : "zoom", "pane.zoom", { pane }))
-        .child(this.button(t, `ph-x-${pane}`, "close", "pane.close", { pane })));
+        .child(this.button(t, `ph-x-${pane}`, "close", "pane.close", { pane })))
+      .when(Boolean(showSideChat || this.picker), el => el.child(this.sideChatButton(t, p)));
   }
 }

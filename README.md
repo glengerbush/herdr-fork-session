@@ -1,8 +1,17 @@
 # Fork Session for Herdr
 
-This [Herdr](https://herdr.dev) mod adds a fork button to every pane header.
-Click it on a Claude Code or Codex pane, or right-click the header, and it
-copies a command that forks that pane's session:
+Highlight a passage in a Claude Code or Codex terminal. Click **Side chat** at the
+right edge of its pane header or press **⌘⇧S**. A fork opens immediately to
+the right with the saved conversation history. The excerpt is quoted in its
+editable input. Type your question below it and press Enter to send.
+
+The mod uses the system clipboard to capture and paste terminal selections.
+If the new pane needs a trust or sign-in step, or you switch focus before it
+is ready, a notification tells you when the quote is on the clipboard for
+manual paste. When Codex's terminal title cannot identify a unique session,
+choose the source conversation from the list in the pane header.
+
+You can also click the branch icon or right-click the header to copy a fork command:
 
 ```sh
 cd '/path/to/project' && claude --resume <session-id> --fork-session
@@ -15,7 +24,7 @@ cd '/path/to/project' && codex fork <thread-id>
 
 Ask your agent:
 
-> Add the Herdr mod at https://github.com/daniel7an/herdr-fork-session
+> Add the Herdr mod at https://github.com/glengerbush/herdr-fork-session
 
 The agent follows [RECIPE.md](RECIPE.md). It copies `mods/fork-session` and
 `mods/fork-session-menu` into `~/.config/herdr-app/mods/` and points your
@@ -29,7 +38,9 @@ To install it yourself:
    ```json
    "pane": { "header": { "content": { "mod": "fork-session" }, "height": 30, "position": "top", "reveal": "always" } }
    ```
-3. Run `herdr-app check ~/.config/herdr-app/mods/fork-session`.
+3. Add `"cmd-shift-s": "fork-session.sidechat"` to the existing `terminal`
+   section in `~/.config/herdr-app/keys.json`.
+4. Run `herdr-app check ~/.config/herdr-app/mods/fork-session`.
 
 ## Notes
 
