@@ -5,7 +5,9 @@ right edge of its pane header or press **⌘⇧S**. A fork opens immediately to
 the right with the saved conversation history. The excerpt is quoted in its
 editable input. Type your question below it and press Enter to send.
 
-The shortcut loads the mod in any layout with a terminal pane. The header button appears in layouts that use the `fork-session` pane header.
+The shortcut loads the mod in any layout with a terminal pane. The personal
+`side-chat-pane` header keeps Main’s branch, status, zoom and split controls
+and shows **Side chat** whenever a Claude Code or Codex pane is focused.
 
 In fullscreen Claude Code, ordinary mouse drags belong to Claude. The shortcut
 asks Claude to copy the current highlight. Shift-drag selects through Herdr
@@ -15,7 +17,7 @@ is ready, a notification tells you when the quote is on the clipboard for
 manual paste. When Codex's terminal title cannot identify a unique session,
 choose the source conversation from the list in the pane header.
 
-You can also click the branch icon or right-click the header to copy a fork command:
+In layouts using the original `fork-session` header, you can also click the branch icon or right-click the header to copy a fork command:
 
 ```sh
 cd '/path/to/project' && claude --resume <session-id> --fork-session
@@ -30,21 +32,16 @@ Ask your agent:
 
 > Add the Herdr mod at https://github.com/glengerbush/herdr-fork-session
 
-The agent follows [RECIPE.md](RECIPE.md). It copies `mods/fork-session` and
-`mods/fork-session-menu` into `~/.config/herdr-app/mods/` and points your
-layout's pane header at `fork-session`.
-
-To install it yourself:
-
-1. Copy both folders in `mods/` into `~/.config/herdr-app/mods/`.
-2. Set the pane header on the `{ "tab": "active" }` block of a layout you own.
-   The shipped `main` layout can't be edited, so clone it first.
-   ```json
-   "pane": { "header": { "content": { "mod": "fork-session" }, "height": 30, "position": "top", "reveal": "always" } }
-   ```
+1. Copy all three folders in `mods/` into `~/.config/herdr-app/mods/`.
+2. Duplicate the current Main layout with
+   `herdr-app do layout.clone --name main --as main-side-chat`. In
+   `layouts/main-side-chat.json`, change the active tab's
+   `pane.header.content.mod` from `sheet-pane` to `side-chat-pane`.
+   The duplicate retains your layout options and becomes active immediately.
 3. Add `"cmd-shift-s": "mod.open:fork-session"` to the existing `terminal`
    section in `~/.config/herdr-app/keys.json`.
-4. Run `herdr-app check ~/.config/herdr-app/mods/fork-session`.
+4. Run `herdr-app check ~/.config/herdr-app/mods/side-chat-pane` and
+   `herdr-app check ~/.config/herdr-app/mods/fork-session`.
 
 ## Notes
 

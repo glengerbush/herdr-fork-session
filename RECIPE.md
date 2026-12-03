@@ -9,6 +9,14 @@ has the same conversation history.
 
 ![Fork Session](preview.png)
 
+## Personal Main layout
+
+For the current Main layout, follow the install steps in [README.md](README.md).
+The personal layout uses `side-chat-pane`, a copy of Herdr 0.1.20's
+`sheet-pane` with a visible Side chat button on the focused agent pane.
+The button and shortcut both open `fork-session`. The older header and its
+copy-command menu are described below.
+
 ## Side chats from a selection
 
 After installing the two mod folders and activating the pane header, add
