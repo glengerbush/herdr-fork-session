@@ -5,6 +5,8 @@ right edge of its pane header or press **⌘⇧S**. A fork opens immediately to
 the right with the saved conversation history. The excerpt is quoted in its
 editable input. Type your question below it and press Enter to send.
 
+The shortcut loads the mod in any layout with a terminal pane. The header button appears in layouts that use the `fork-session` pane header.
+
 The mod uses the system clipboard to capture and paste terminal selections.
 If the new pane needs a trust or sign-in step, or you switch focus before it
 is ready, a notification tells you when the quote is on the clipboard for
@@ -38,7 +40,7 @@ To install it yourself:
    ```json
    "pane": { "header": { "content": { "mod": "fork-session" }, "height": 30, "position": "top", "reveal": "always" } }
    ```
-3. Add `"cmd-shift-s": "fork-session.sidechat"` to the existing `terminal`
+3. Add `"cmd-shift-s": "mod.open:fork-session"` to the existing `terminal`
    section in `~/.config/herdr-app/keys.json`.
 4. Run `herdr-app check ~/.config/herdr-app/mods/fork-session`.
 

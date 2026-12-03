@@ -8,7 +8,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex, Popover } from "gpui-base";
-import { panes, props, run, theme, home, openOverlay, focused, nextCommand, notify, checking } from "herdr";
+import { panes, props, run, theme, home, openOverlay, closeOverlay, focused, nextCommand, notify, checking } from "herdr";
 import { lookup, copy } from "./fork.js";
 import { selectedText, quoteSelection, launchSideChat } from "./side-chat.js";
 
@@ -27,6 +27,12 @@ export default class Pane extends View {
   init(_props, cx) {
     this.hovered = false;
     if (checking()) return;
+    this.overlay = props()?.overlay;
+    if (this.overlay) {
+      const pane = panes().find(p => p.pane === focused()?.pane);
+      this.start(pane, cx);
+      return;
+    }
     cx.spawn(async cx => {
       for (;;) {
         const command = await nextCommand();
@@ -38,8 +44,9 @@ export default class Pane extends View {
 
   start(pane, cx) {
     if (this.busy || this.picker) return;
-    if (!["claude-code", "codex"].includes(pane.app)) {
+    if (!["claude-code", "codex"].includes(pane?.app)) {
       notify({ title: "Select text in a Claude Code or Codex pane" });
+      if (this.overlay) closeOverlay(this.overlay);
       return;
     }
     this.task(cx, async cx => {
@@ -47,7 +54,7 @@ export default class Pane extends View {
       const session = await lookup(pane.terminal, pane.pane, true);
       if (session.error) throw new Error(session.error);
       if (session.choices?.length) {
-        this.picker = { choices: session.choices, draft };
+        this.picker = { choices: session.choices, draft, pane };
         return;
       }
       await launchSideChat(pane, session, draft, cx);
@@ -59,7 +66,11 @@ export default class Pane extends View {
     cx.spawn(async cx => {
       try { await action(cx); }
       catch (e) { notify({ title: "Side chat", body: String(e?.message ?? e), level: "warning" }); }
-      finally { this.busy = false; cx.notify(); }
+      finally {
+        this.busy = false;
+        if (this.overlay && !this.picker) closeOverlay(this.overlay);
+        else cx.notify();
+      }
     });
   }
 
@@ -68,7 +79,12 @@ export default class Pane extends View {
       .bg(t.selected).text_color(t.foreground).cursor_pointer().tooltip("Side chat (⌘⇧S)")
       .on_click((_e, cx) => { cx.stop_propagation(); this.start(pane, cx); }).child("Side chat");
     if (!this.picker) return button;
-    const { draft, choices } = this.picker;
+    return Popover.new("side-chat-picker").open(true).trigger(button).content(this.sessionChoices(t))
+      .on_open_change((open, cx) => { if (!open) { this.picker = null; cx.notify(); } });
+  }
+
+  sessionChoices(t) {
+    const { draft, choices, pane } = this.picker;
     const list = v_flex().id("side-chat-sessions").w(360).max_h(280).overflow_y_scroll().p(8).bg(t.popover)
       .child(div().px(5).py(4).font_semibold().child("Choose the Codex conversation to fork"));
     for (const row of choices) {
@@ -80,8 +96,7 @@ export default class Pane extends View {
         }).child(v_flex().child(div().truncate().child(row.name || row.title || "Untitled chat"))
           .child(div().text_size(10).text_color(t.dim).child(row.id))));
     }
-    return Popover.new("side-chat-picker").open(true).trigger(button).content(list)
-      .on_open_change((open, cx) => { if (!open) { this.picker = null; cx.notify(); } });
+    return list;
   }
 
   me() {
@@ -123,6 +138,10 @@ export default class Pane extends View {
 
   render(cx) {
     const t = theme();
+    if (this.overlay) {
+      return this.picker ? this.sessionChoices(t)
+        : div().px(10).py(6).text_color(t.muted).child("Opening side chat…");
+    }
     const p = this.me();
     if (!p) return div();
     const name = ((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name || "shell";

@@ -12,7 +12,7 @@ has the same conversation history.
 ## Side chats from a selection
 
 After installing the two mod folders and activating the pane header, add
-`"cmd-shift-s": "fork-session.sidechat"` to the existing `terminal` section
+`"cmd-shift-s": "mod.open:fork-session"` to the existing `terminal` section
 of `keys.json`. Highlight a few lines of agent output and either click
 **Side chat** in the header or press **⌘⇧S**. Verify that the new pane appears
 to the right and holds a fork with the passage in its editable input.

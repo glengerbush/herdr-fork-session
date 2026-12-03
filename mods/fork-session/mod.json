@@ -1,5 +1,6 @@
 {
   "place": "none",
+  "overlay": { "kind": "popup", "at": "top", "width": 360 },
   "title": "Pane header (fork session)",
   "cloned_from": {
     "name": "pane",
