@@ -64,7 +64,8 @@ export default class Pane extends View {
     if (!this.currentSelection(action)) return div();
     return div().id("selection-side-chat").size_full().flex().items_center().justify_center()
       .rounded(6).bg(t.popover).border_1().border_color(t.border).text_color(t.foreground)
-      .text_size(12).font_medium().cursor_pointer().hover(s => s.bg(t.hover))
+      .text_size(12).font_medium().cursor_pointer()
+      .hover(s => s.bg(t.solid.slice(0, 7)).text_color(t.solid_foreground))
       .on_mouse_down_out(() => closeOverlay(overlay))
       .on_mouse_down("left", (_event, cx) => cx.stop_propagation())
       .on_click((_event, cx) => {
