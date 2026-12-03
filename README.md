@@ -1,17 +1,19 @@
 # Fork Session for Herdr
 
-Highlight a passage in a Claude Code or Codex terminal. Click **Side chat** at the
-right edge of its pane header or press **⌘⇧S**. A fork opens immediately to
+Drag over a passage in a Claude Code or Codex terminal and release. Click
+**Side chat** above the highlight, or press **⌘⇧S**. A fork opens immediately to
 the right with the saved conversation history. The excerpt is quoted in its
 editable input. Type your question below it and press Enter to send.
 
 The shortcut loads the mod in any layout with a terminal pane. The personal
 `side-chat-pane` header keeps Main’s branch, status, zoom and split controls
-and shows **Side chat** whenever a Claude Code or Codex pane is focused.
+and shows the floating button after a selection. Click elsewhere to dismiss it.
 
 In fullscreen Claude Code, ordinary mouse drags belong to Claude. The shortcut
-asks Claude to copy the current highlight. Shift-drag selects through Herdr
-and works with either agent. Both paths use the system clipboard.
+asks Claude to copy the current highlight. The floating button appears when
+Claude copies new text on selection and stays available for six seconds. If
+auto-copy is disabled or you highlight the same clipboard text again, use
+the shortcut or Shift-drag. Shift-drag selects through Herdr in either agent. Both paths use the system clipboard.
 If the new pane needs a trust or sign-in step, or you switch focus before it
 is ready, a notification tells you when the quote is on the clipboard for
 manual paste. When Codex's terminal title cannot identify a unique session,

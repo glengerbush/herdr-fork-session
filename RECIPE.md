@@ -13,16 +13,16 @@ has the same conversation history.
 
 For the current Main layout, follow the install steps in [README.md](README.md).
 The personal layout uses `side-chat-pane`, a copy of Herdr 0.1.20's
-`sheet-pane` with a visible Side chat button on the focused agent pane.
+`sheet-pane` that floats a Side chat button above a mouse selection in an agent pane.
 The button and shortcut both open `fork-session`. The older header and its
 copy-command menu are described below.
 
 ## Side chats from a selection
 
-After installing the two mod folders and activating the pane header, add
+After installing the mod folders and activating the pane header, add
 `"cmd-shift-s": "mod.open:fork-session"` to the existing `terminal` section
 of `keys.json`. Highlight a few lines of agent output and either click
-**Side chat** in the header or press **⌘⇧S**. Verify that the new pane appears
+**Side chat** above the highlight or press **⌘⇧S**. Verify that the new pane appears
 to the right and holds a fork with the passage in its editable input.
 Typing a question and pressing Enter sends it in the fork.
 
